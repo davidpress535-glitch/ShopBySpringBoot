@@ -3,16 +3,12 @@ package pres.david.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import pres.david.model.Order;
-import pres.david.model.OrderItem;
-import pres.david.model.Product;
-import pres.david.model.ProductStatus; // Убедись, что импорт твоего Enum правильный
-import pres.david.repository.OrderItemRepository;
-import pres.david.repository.OrderRepository;
-import pres.david.repository.ProductRepository;
+import pres.david.model.*;
+import pres.david.repository.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -23,54 +19,49 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderRepository orderRepository;
+    private final CustomerRepository customerRepository;
 
     @Transactional
-    public void createOrder(Map<UUID, Integer> cart) {
-        // 1. Создаем пустой Чек и сохраняем в базу, чтобы получить его UUID
+    public void createOrder(Long customerId, Map<UUID, Integer> cart) {
+
+        Customer buyer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new RuntimeException("Customer with ID " + customerId + " not found"));
+
         Order myOrder = new Order();
+        myOrder.setCustomer(buyer);
         orderRepository.save(myOrder);
 
-        // 2. Перебираем корзину, которую прислал React
         for (Map.Entry<UUID, Integer> entry : cart.entrySet()) {
             UUID productId = entry.getKey();
             int quantity = entry.getValue();
 
-            // 3. Достаем Товар с витрины
             Product productOnShelf = productRepository.findById(productId)
-                    .orElseThrow(() -> new RuntimeException("Товар не найден"));
+                    .orElseThrow(() -> new RuntimeException("Product not found"));
 
-            // 4. ПРОВЕРКА СКЛАДА: Хватает ли товара?
-            if (productOnShelf.getQuantity() < quantity) {
-                // Если просят больше, чем есть — отменяем весь заказ
-                throw new RuntimeException("Извините, товара " + productOnShelf.getProductName()  + " нет в нужном количестве.");
+            if (productOnShelf.getStockQuantity() < quantity) {
+                throw new RuntimeException("Not enough stock for product: " + productOnShelf.getProductName());
             }
 
-            // 5. Создаем строчку для чека
             OrderItem item = new OrderItem();
             item.setOrder(myOrder);
             item.setProduct(productOnShelf);
             item.setQuantity(quantity);
 
-            // ----------------------------------------------------
-            // 6. ЛОГИКА ЦЕНООБРАЗОВАНИЯ И ИСТОРИИ (Слепок)
             BigDecimal basePrice = productOnShelf.getProductPrice();
-            item.setBasePrice(basePrice); // Сохраняем базовую цену в историю
-            item.setAppliedDiscount(0);   // По умолчанию скидки нет
+            item.setBasePrice(basePrice);
+            item.setAppliedDiscount(0);
 
             BigDecimal finalPrice = basePrice;
 
-            // Проверяем, привязана ли к товару акция
             if (productOnShelf.getPromotion() != null) {
                 LocalDateTime now = LocalDateTime.now();
                 LocalDateTime start = productOnShelf.getPromotion().getStartDate();
                 LocalDateTime end = productOnShelf.getPromotion().getEndDate();
 
-                // Если акция активна прямо сейчас (по времени)
                 if (now.isAfter(start) && now.isBefore(end)) {
                     Integer discount = productOnShelf.getPromotion().getDiscountPercentage();
-                    item.setAppliedDiscount(discount); // Сохраняем процент скидки в историю
+                    item.setAppliedDiscount(discount);
 
-                    // Математика: вычитаем процент скидки из цены
                     BigDecimal discountAmount = finalPrice
                             .multiply(BigDecimal.valueOf(discount))
                             .divide(BigDecimal.valueOf(100));
@@ -78,24 +69,21 @@ public class OrderService {
                 }
             }
 
-            // Записываем финальную цену (со скидкой или без)
             item.setPurchasedPrice(finalPrice);
-            // ----------------------------------------------------
-
-            // 7. Сохраняем строчку чека в базу
             orderItemRepository.save(item);
 
-            // 8. ОБНОВЛЕНИЕ СКЛАДА И СТАТУСА
-            int remainingQuantity = productOnShelf.getQuantity() - quantity;
-            productOnShelf.setQuantity(remainingQuantity);
+            int remainingQuantity = productOnShelf.getStockQuantity() - quantity;
+            productOnShelf.setStockQuantity(remainingQuantity);
 
-            // Автоматически меняем статус, если полка опустела
             if (remainingQuantity == 0) {
                 productOnShelf.setStatus(ProductStatus.OUT_OF_STOCK);
             }
-
-            // Сохраняем обновленный товар обратно на витрину
             productRepository.save(productOnShelf);
         }
+    }
+
+    // Method to retrieve history from DB
+    public List<Order> getOrderHistory(Long customerId) {
+        return orderRepository.findByCustomerId(customerId);
     }
 }

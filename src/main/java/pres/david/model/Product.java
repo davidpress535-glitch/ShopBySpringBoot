@@ -21,8 +21,12 @@ public class Product {
 
     private String productName;
     private BigDecimal productPrice;
-    private int quantity;
+    private int stockQuantity;
+
+    @Column(length = 2000)
     private String imageUrl;
+
+    private String description;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -37,11 +41,12 @@ public class Product {
     @JoinColumn(name = "promotion_id")
     private Promotion promotion;
 
-    public Product(String productName, int quantity, BigDecimal productPrice, String imageUrl, Category category) {
+    public Product(String productName, int stockQuantity, BigDecimal productPrice, String imageUrl, Category category, String description) {
         this.productName = productName;
-        this.quantity = quantity;
+        this.stockQuantity = stockQuantity;
         this.productPrice = productPrice;
         this.imageUrl = imageUrl;
         this.category = category;
+        this.description = description;
     }
 }

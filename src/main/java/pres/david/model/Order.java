@@ -1,5 +1,6 @@
 package pres.david.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,7 +24,8 @@ import java.util.UUID;
 
         // Кто покупатель?
         @ManyToOne
-        @JoinColumn(name = "customer_id")
+        @JoinColumn(name = "customer_id", nullable = false) // ВАЖНО: nullable = false
+        @JsonIgnore
         private Customer customer;
 
         // Список покупок внутри этого чека!

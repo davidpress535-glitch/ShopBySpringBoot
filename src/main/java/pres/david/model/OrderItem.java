@@ -1,5 +1,6 @@
 package pres.david.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,6 +19,7 @@ public class OrderItem {
 
     @ManyToOne
     @JoinColumn(name = "order_id")
+    @JsonIgnore
     private Order order;
 
     @ManyToOne
@@ -35,5 +37,5 @@ public class OrderItem {
 
     // Финальная цена, которую реально заплатили (уже со скидкой)
     // Раньше у тебя это поле, возможно, называлось просто purchasedPrice
-    private BigDecimal purchasedPrice;
+        private BigDecimal purchasedPrice;
 }

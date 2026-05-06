@@ -19,7 +19,13 @@ public class Customer {
     private Long id;
 
     @Column(nullable = false)
-    private String firstName;
+    private String password;
+
+    @Column(nullable = false,unique = true)
+    private String userName;
+
+    @Enumerated(EnumType.STRING)
+    private Role role;
 
     @Column(nullable = false, unique = true)
     private String email;
