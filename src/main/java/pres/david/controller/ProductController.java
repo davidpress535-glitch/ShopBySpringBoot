@@ -3,6 +3,7 @@ package pres.david.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pres.david.LinkToNegrok;
 import pres.david.model.Customer;
 import pres.david.model.Product;
 import pres.david.model.UserSession;
@@ -10,12 +11,19 @@ import pres.david.repository.CustomerRepository;
 import pres.david.repository.ProductRepository;
 import pres.david.repository.SessionRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/products")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(
+        // Здесь указываешь адрес, по которому друг открывает твой React
+        origins = {"http://localhost:5173/","http://localhost:3000", LinkToNegrok.Mylink,LinkToNegrok.LinkToWebShop},
+        allowCredentials = "true", // КРИТИЧНО для куки AUTH_TOKEN
+        allowedHeaders = "*",
+        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS}
+)
 @RequiredArgsConstructor
 public class ProductController {
 
@@ -68,6 +76,11 @@ public class ProductController {
         UserSession session = sessionRepository.findById(token).orElse(null);
         if (session == null) {
             return ResponseEntity.status(401).body("Invalid token! Please log in again.");
+        }
+        if (session.getExpiresAt().isBefore(LocalDateTime.now())) {
+            // Токен протух. Можно сразу удалить его из базы, чтобы не копился мусор
+            sessionRepository.delete(session);
+            return ResponseEntity.status(401).body("Token is expired! Please log in again.");
         }
 
         // 4. GET USER AND CHECK ROLE

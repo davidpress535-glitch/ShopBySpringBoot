@@ -25,7 +25,7 @@ public class Customer {
     private String userName;
 
     @Enumerated(EnumType.STRING)
-    private Role role;
+        private Role role;
 
     @Column(nullable = false, unique = true)
     private String email;

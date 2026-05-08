@@ -2,6 +2,7 @@ package pres.david.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import pres.david.LinkToNegrok;
 import pres.david.model.Category;
 import pres.david.repository.CategoryRepository;
 
@@ -12,7 +13,13 @@ import java.util.List;
 // 2. Задаем базовый адрес для всех методов внутри этого класса
 @RequestMapping("/api/categories")
 // 3. Та самая магия, которая разрешит React-у общаться с сервером
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(
+        // Здесь указываешь адрес, по которому друг открывает твой React
+        origins = {"http://localhost:5173/","http://localhost:3000", LinkToNegrok.Mylink, LinkToNegrok.LinkToWebShop},
+        allowCredentials = "true", // КРИТИЧНО для куки AUTH_TOKEN
+        allowedHeaders = "*",
+        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS}
+)
 @RequiredArgsConstructor
 public class CategoryController {
 

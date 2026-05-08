@@ -7,7 +7,7 @@ import pres.david.model.Customer;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface CustomerRepository extends JpaRepository<Customer, Long> {
+public interface    CustomerRepository extends JpaRepository<Customer, Long> {
 
     Optional<Customer> findByUserName(String username);
     boolean existsByEmail(String email);

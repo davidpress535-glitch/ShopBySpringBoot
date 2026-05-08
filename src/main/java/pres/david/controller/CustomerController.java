@@ -5,10 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import pres.david.model.Customer;
-import pres.david.model.Order;
-import pres.david.model.Role;
-import pres.david.model.UserSession;
+import pres.david.LinkToNegrok;
+import pres.david.model.*;
 import pres.david.repository.CustomerRepository;
 import pres.david.repository.SessionRepository;
 
@@ -18,7 +16,13 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(
+        // Здесь указываешь адрес, по которому друг открывает твой React
+        origins = {"http://localhost:5173/", "http://localhost:3000", LinkToNegrok.Mylink,LinkToNegrok.LinkToWebShop},
+        allowCredentials = "true", // КРИТИЧНО для куки AUTH_TOKEN
+        allowedHeaders = "*",
+        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS}
+)
 @RequiredArgsConstructor
 public class CustomerController {
 
@@ -78,5 +82,9 @@ public class CustomerController {
         // 5. Return orders as we wanted!
         List<Order> history = user.getOrders();
         return ResponseEntity.ok(history);
+    }
+    @GetMapping("/getCustomers")
+    public List<Customer> getAllCategories() {
+        return userRepository.findAll();
     }
 }
